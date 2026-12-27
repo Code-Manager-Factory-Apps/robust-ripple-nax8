@@ -28,7 +28,7 @@
         "enemySendIntervalSeconds": 5.8
       }
     ],
-    "progression": "Coins, upgrades, and surviving fighters carry forward; citadel health is reinforced between victories.",
+    "progression": "Coins and upgrades carry forward; units reset between battles and citadel health is reinforced between victories.",
     "autosaveKey": "ember-powder-v1",
     "enemyScaling": {
       "healthAndDamage": "18% per battle after battle 1",
