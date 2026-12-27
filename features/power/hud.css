@@ -1,0 +1,204 @@
+.power-gauge {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  width: 30px;
+  height: 45%;
+  min-height: 150px;
+  max-height: 320px;
+  transform: translateY(-50%) scaleY(0.82);
+  transform-origin: center center;
+  opacity: 0;
+  border: 2px solid #c99a4b;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(22, 17, 24, 0.92), rgba(33, 25, 29, 0.94));
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 224, 154, 0.22),
+    inset 0 2px 8px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  z-index: 4;
+  transition: opacity 160ms ease-out, transform 160ms ease-out;
+}
+
+.power-gauge.is-active {
+  opacity: 1;
+  transform: translateY(-50%) scaleY(1);
+}
+
+.power-label {
+  position: absolute;
+  left: -1px;
+  bottom: calc(100% + 7px);
+  padding: 3px 7px;
+  border-radius: 7px;
+  border: 1px solid #c99a4b;
+  background: rgba(23, 20, 26, 0.93);
+  color: #ffe3a3;
+  font: 900 11px/1.1 ui-rounded, system-ui, -apple-system, Segoe UI, sans-serif;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.power-clip {
+  position: absolute;
+  inset: 2px;
+  border-radius: 7px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.power-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  border-radius: 0 0 5px 5px;
+  pointer-events: none;
+}
+
+.power-mask {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 8px,
+    rgba(17, 13, 20, 0.72) 8px 10px
+  );
+}
+
+.power-gauge .tick {
+  position: absolute;
+  left: 100%;
+  width: 6px;
+  height: 1.5px;
+  margin-left: 2px;
+  background: rgba(242, 210, 146, 0.78);
+  transform: translateY(50%);
+  pointer-events: none;
+}
+
+.power-gauge .tick::after {
+  content: attr(data-pct);
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 800 8px/1 system-ui, sans-serif;
+  color: rgba(242, 210, 146, 0.85);
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+
+.power-marker {
+  position: absolute;
+  left: -4px;
+  right: -5px;
+  bottom: 0%;
+  height: 3px;
+  border-radius: 2px;
+  background: #fff1c2;
+  transform: translateY(50%);
+  pointer-events: none;
+}
+
+.power-marker::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-right: 5px solid #fff1c2;
+  pointer-events: none;
+}
+
+.reticle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 40px;
+  height: 40px;
+  border: 2px solid #ffd269;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0 12px rgba(255, 193, 92, 0.78),
+    inset 0 0 8px rgba(255, 193, 92, 0.35),
+    0 0 0 1px rgba(16, 12, 18, 0.55);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.reticle.hidden {
+  display: none;
+}
+
+.reticle-tick {
+  position: absolute;
+  background: #ffe69e;
+  box-shadow: 0 0 4px rgba(16, 12, 18, 0.8);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.reticle-top,
+.reticle-bottom {
+  left: 50%;
+  width: 2px;
+  height: 8px;
+  transform: translateX(-50%);
+}
+
+.reticle-top {
+  top: -5px;
+}
+
+.reticle-bottom {
+  bottom: -5px;
+}
+
+.reticle-left,
+.reticle-right {
+  top: 50%;
+  width: 8px;
+  height: 2px;
+  transform: translateY(-50%);
+}
+
+.reticle-left {
+  left: -5px;
+}
+
+.reticle-right {
+  right: -5px;
+}
+
+.reticle-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff0bd;
+  border: 1px solid rgba(16, 12, 18, 0.85);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 6px rgba(255, 209, 102, 0.9);
+  pointer-events: none;
+}
+
+#field .aimtag {
+  padding: 4px 8px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  pointer-events: none;
+  z-index: 4;
+}

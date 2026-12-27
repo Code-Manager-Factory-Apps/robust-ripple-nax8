@@ -1,0 +1,42 @@
+<main class="app" id="gameui">
+  <header class="brand">
+    <div><b>EMBER <span style="color:#bd6d42">&amp;</span> POWDER</b><small>Fortress duel · campaign</small></div>
+    <div style="display:flex;gap:6px"><button class="tiny" id="pauseBtn">Ⅱ Pause</button><button class="tiny" id="rulesBtn">Rules</button></div>
+  </header>
+  <section class="hud">
+    <div class="stat enemy">
+      <div class="label"><span class="lbl" id="enemyLabel"><svg class="svgi" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#e56854" stroke-width="2.2"><path d="M12 2l3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z"/></svg> <span id="enemyLabelText">Veyr Spire</span></span><span id="ehText">—</span></div>
+      <div class="num" id="enemyName">Enemy Citadel</div>
+      <div class="bar"><i id="eh"></i></div>
+    </div>
+    <div class="centerbadge" id="lap">BATTLE 1 / 4</div>
+    <div class="stat ally">
+      <div class="label"><span class="lbl"><svg class="svgi" width="11" height="11" viewBox="0 0 24 24" fill="#72c3d1"><path d="M12 2l2.6 6.8L22 9.3l-5.6 4.7 1.8 7L12 17.2 5.8 21l1.8-7L2 9.3l7.4-.5z"/></svg> Your citadel</span><span id="phText">—</span></div>
+      <div class="num"><span class="money" id="gold"><span class="coin"></span>0</span></div>
+      <div class="bar"><i id="ph"></i></div>
+    </div>
+  </section>
+  <div class="cannonbar" id="cannonbar">CANNON <span class="meter" id="cannonmeter"></span> <b id="cannonstate">READY</b></div>
+  <div class="battleLayout">
+    <section class="stage">
+      <section class="field" id="field">
+        <canvas id="scene" aria-label="Portrait battlefield. Tap or drag anywhere to place the aiming reticle. Use arrow keys to move it and Space to fire."></canvas>
+        <div class="aimtag hidden" id="aimtag">ANGLE 42° · POWER 68%</div>
+        
+        <div class="fieldhint" id="feedback">TAP OR DRAG TO AIM</div>
+      </section>
+      <div class="log" id="log" aria-live="polite"><strong>FIELD REPORT</strong> · Your citadel is ready. Ember income +8 every 4 sec.</div>
+    </section>
+    <aside class="side">
+      <section class="bottom">
+        <div class="resources"><span id="income">Income +8 / 4s</span><span id="tier">Upgrades persist between battles</span></div>
+        <div class="actions" id="actions"></div>
+        <div class="firebar">
+          <button class="fire ready" id="fire">HOLD · AIM · FIRE</button>
+          <div class="reload"><span id="reloadtxt">READY</span><i><em id="reloadbar"></em></i></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
