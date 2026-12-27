@@ -1,0 +1,138 @@
+{
+  "title": "Ember & Powder — Fantasy Artillery Fortress Duel",
+  "description": "An offline-ready portrait fantasy artillery campaign. Hold Emberhold, aim and fire, send fighters, and carry upgrades through four battles.",
+  "campaign": {
+    "battles": [
+      {
+        "name": "Veyr Spire",
+        "enemyHealth": 260,
+        "enemyIncome": 5,
+        "enemySendIntervalSeconds": 10
+      },
+      {
+        "name": "Mireglass Bastion",
+        "enemyHealth": 360,
+        "enemyIncome": 7,
+        "enemySendIntervalSeconds": 8.5
+      },
+      {
+        "name": "Cinderwake Keep",
+        "enemyHealth": 490,
+        "enemyIncome": 9,
+        "enemySendIntervalSeconds": 7
+      },
+      {
+        "name": "The Hollow Crown",
+        "enemyHealth": 650,
+        "enemyIncome": 12,
+        "enemySendIntervalSeconds": 5.8
+      }
+    ],
+    "progression": "Coins, upgrades, and surviving fighters carry forward; citadel health is reinforced between victories.",
+    "autosaveKey": "ember-powder-v1",
+    "enemyScaling": {
+      "healthAndDamage": "18% per battle after battle 1",
+      "attackInterval": "8% faster per battle, capped at a 30% reduction"
+    }
+  },
+  "startingEconomy": {
+    "coins": 72,
+    "income": 8,
+    "incomeIntervalSeconds": 4
+  },
+  "playerCitadel": {
+    "health": 320,
+    "maxHealth": 320
+  },
+  "cannon": {
+    "damage": 86,
+    "reloadSeconds": 4.7,
+    "splashRadius": 29,
+    "upgradePerTier": {
+      "damage": 24,
+      "reloadReductionSeconds": 0.3
+    },
+    "splashEffect": "Nearby enemy units take 45% cannon damage within splash radius on a citadel hit"
+  },
+  "units": [
+    {
+      "id": "pike",
+      "name": "Ash Pike",
+      "icon": "⚔️",
+      "cost": 24,
+      "health": 72,
+      "damage": 12,
+      "range": 20,
+      "speed": 14,
+      "attackIntervalSeconds": 1.05
+    },
+    {
+      "id": "bow",
+      "name": "Glimmerbow",
+      "icon": "🏹",
+      "cost": 38,
+      "health": 48,
+      "damage": 10,
+      "range": 105,
+      "speed": 11,
+      "attackIntervalSeconds": 1.45
+    },
+    {
+      "id": "guard",
+      "name": "Basalt Guard",
+      "icon": "🛡️",
+      "cost": 56,
+      "health": 155,
+      "damage": 18,
+      "range": 23,
+      "speed": 8,
+      "attackIntervalSeconds": 1.3
+    },
+    {
+      "id": "wyrm",
+      "name": "Spark Wyrm",
+      "icon": "🐉",
+      "cost": 88,
+      "health": 95,
+      "damage": 25,
+      "range": 88,
+      "speed": 12,
+      "attackIntervalSeconds": 1.7
+    }
+  ],
+  "upgrades": [
+    {
+      "id": "income",
+      "name": "Foundry",
+      "firstCost": 45,
+      "costStep": 35,
+      "effect": "+4 income every 4 seconds"
+    },
+    {
+      "id": "walls",
+      "name": "Wardwall",
+      "firstCost": 52,
+      "costStep": 42,
+      "effect": "+90 max citadel health and repair"
+    },
+    {
+      "id": "powder",
+      "name": "Powder",
+      "firstCost": 58,
+      "costStep": 48,
+      "effect": "+24 cannon damage and 0.3 seconds faster reload"
+    }
+  ],
+  "interface": {
+    "layout": "phone-first portrait",
+    "controls": "press, hold, drag to aim, release to fire",
+    "sound": "user-gesture Web Audio toggle",
+    "screens": [
+      "main menu",
+      "battlefield",
+      "rules and glossary",
+      "battle results",
+      "campaign complete"
+    ]
+  }
+}
