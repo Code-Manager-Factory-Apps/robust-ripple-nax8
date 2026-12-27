@@ -2683,13 +2683,15 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
 (function(){'use strict';window.EP=window.EP||{};
 const $=s=>document.querySelector(s),canvas=$('#scene'),ctx=canvas.getContext('2d');
 const saveKey='ember-powder-v1';
+const saveVersion=7;
 const VW=480,VH=640;
 const battles=[
-  {hp:260,enemyIncome:5,interval:10,name:'Veyr Spire'},
-  {hp:360,enemyIncome:7,interval:8.5,name:'Mireglass Bastion'},
-  {hp:490,enemyIncome:9,interval:7,name:'Cinderwake Keep'},
-  {hp:650,enemyIncome:12,interval:5.8,name:'The Hollow Crown'}
+  {hp:2050,playerHp:2200,enemyIncome:11,interval:9.5,shotDmg:32,waveRepeat:22.0,regCap:3,waveCap:5,name:'Veyr Spire'},
+  {hp:2550,playerHp:2450,enemyIncome:15,interval:7.8,shotDmg:40,waveRepeat:20.5,regCap:3,waveCap:6,name:'Mireglass Bastion'},
+  {hp:3000,playerHp:2750,enemyIncome:18,interval:6.8,shotDmg:46,waveRepeat:19.0,regCap:4,waveCap:6,name:'Cinderwake Keep'},
+  {hp:3550,playerHp:3050,enemyIncome:22,interval:5.8,shotDmg:52,waveRepeat:17.5,regCap:4,waveCap:7,name:'The Hollow Crown'}
 ];
+function playerMaxFor(battle,defTier){return battles[battle-1].playerHp+defTier*320}
 const svgs={
   pike:'<svg viewBox="0 0 24 24" fill="none" stroke="#e8c882" stroke-width="2" stroke-linecap="round"><path d="M4 20L19 5M14 5h5v5M7 13l4 4"/></svg>',
   bow:'<svg viewBox="0 0 24 24" fill="none" stroke="#9ad4c4" stroke-width="2" stroke-linecap="round"><path d="M6 4c7 3 10 9 8 16M6 4l8 16M3 12h16M15 9l4 3-4 3"/></svg>',
@@ -2711,12 +2713,46 @@ let state;
 let holdTimeout=0,holdInterval=0,holdUnit=null,holdRepeat=false;
 function stopHold(){clearTimeout(holdTimeout);clearInterval(holdInterval);holdTimeout=holdInterval=0;holdUnit=null}
 function fresh(){
-  return{battle:1,gold:72,playerHp:320,playerMax:320,enemyHp:battles[0].hp,enemyMax:battles[0].hp,income:8,incTier:0,defTier:0,cannonTier:0,damage:86,reload:4.7,splash:29,units:[],shots:[],particles:[],deadUnits:[],enemyClock:5,enemyGold:0,incClock:0,fireClock:0,aim:null,lastShot:null,stats:{shots:0,hits:0,damage:0,kills:0,earned:0},logs:[],result:null,started:false,paused:false,tutorialSeen:false};
+  return{version:saveVersion,battle:1,gold:72,playerHp:playerMaxFor(1,0),playerMax:playerMaxFor(1,0),enemyHp:battles[0].hp,enemyMax:battles[0].hp,income:8,incTier:0,defTier:0,cannonTier:0,damage:86,reload:4.7,splash:29,units:[],shots:[],particles:[],deadUnits:[],enemyClock:5,enemySpawnClock:2.5,enemyWaveClock:22,enemyWaveCount:0,enemyTechClock:28,enemyIncTier:0,enemyIncome:battles[0].enemyIncome,enemyGold:38,incClock:0,fireClock:0,aim:null,lastShot:null,stats:{shots:0,hits:0,damage:0,kills:0,earned:0},logs:[],result:null,started:false,paused:false,tutorialSeen:false};
 }
 function load(){
   try{
     const x=JSON.parse(localStorage.getItem(saveKey));
-    if(x&&x.battle>=1&&x.battle<=4){const saved=Object.assign(fresh(),x,{shots:[],particles:[],deadUnits:[],aim:null});saved.stats=Object.assign({shots:0,hits:0,damage:0,kills:0,earned:0},x.stats||{});saved.tutorialSeen=!!x.tutorialSeen;saved.paused=false;return saved}
+    if(x&&x.battle>=1&&x.battle<=4){
+      const battle=Math.max(1,Math.min(4,Math.round(x.battle)));
+      const incTier=Math.max(0,Math.round(x.incTier||0));
+      const defTier=Math.max(0,Math.round(x.defTier||0));
+      const cannonTier=Math.max(0,Math.round(x.cannonTier||0));
+      const enemyIncTier=Math.max(0,Math.min(5,Math.round(x.enemyIncTier||0)));
+      const cfg=battles[battle-1];
+      const targetPlayerMax=playerMaxFor(battle,defTier);
+      const targetEnemyMax=cfg.hp;
+      const saved=Object.assign(fresh(),x,{battle,incTier,defTier,cannonTier,enemyIncTier,shots:[],particles:[],deadUnits:[],aim:null});
+      if(!x.version||x.version<saveVersion){
+        const pFrac=x.playerMax>0?Math.max(0,Math.min(1,x.playerHp/x.playerMax)):1;
+        const eFrac=x.enemyMax>0?Math.max(0,Math.min(1,x.enemyHp/x.enemyMax)):1;
+        saved.playerMax=targetPlayerMax;
+        saved.enemyMax=targetEnemyMax;
+        saved.playerHp=x.playerHp<=0?0:Math.max(1,Math.round(pFrac*targetPlayerMax));
+        saved.enemyHp=x.enemyHp<=0?0:Math.max(1,Math.round(eFrac*targetEnemyMax));
+        saved.income=8+incTier*4;
+        saved.damage=86+cannonTier*22;
+        saved.splash=29+cannonTier*4;
+        saved.reload=Math.max(2.8,+(4.7-cannonTier*.3).toFixed(1));
+        saved.enemyIncome=cfg.enemyIncome+enemyIncTier*(battle>=3?4:3);
+        saved.version=saveVersion;
+      }else{
+        saved.playerMax=targetPlayerMax;
+        saved.enemyMax=targetEnemyMax;
+        saved.playerHp=Math.min(targetPlayerMax,Math.max(0,saved.playerHp));
+        saved.enemyHp=Math.min(targetEnemyMax,Math.max(0,saved.enemyHp));
+        if(!saved.enemyIncome)saved.enemyIncome=cfg.enemyIncome+enemyIncTier*(battle>=3?4:3);
+      }
+      saved.stats=Object.assign({shots:0,hits:0,damage:0,kills:0,earned:0},x.stats||{});
+      saved.tutorialSeen=!!x.tutorialSeen;
+      saved.paused=false;
+      return saved;
+    }
   }catch(e){}
   return fresh();
 }
@@ -2749,7 +2785,7 @@ function menu(){
   let saved=false;
   try{saved=!!localStorage.getItem(saveKey)}catch(e){}
   modal('Hold the line.','A tiny fortress duel of patient aim, bright powder, and hard won ground. Four battles; your upgrades and treasury carry forward.',`<button class="primary" id="new">New Campaign</button>${saved?'<button class="secondary" id="cont">Continue Campaign</button>':''}<button class="secondary" id="openrules">Rules &amp; glossary</button>`);
-  $('#new').onclick=()=>{state=fresh();state.tutorialSeen=load().tutorialSeen;state.started=true;renderLog();log('Powder primed. Your first income arrives in four seconds.');persist();tutorial()};
+  $('#new').onclick=()=>{state=fresh();state.tutorialSeen=load().tutorialSeen;state.started=true;renderLog();log('Powder primed. Your first income arrives in four seconds.');persist();hideModal();tutorial()};
   $('#cont')?.addEventListener('click',()=>{state=load();state.started=true;renderLog();$('#pauseBtn').textContent='Ⅱ Pause';hideModal();if(state.result)showResult(0);else tutorial()});
   $('#openrules').onclick=rules;
 }
@@ -2829,14 +2865,16 @@ function upgrade(which){
   if(!state.started||state.paused||state.result)return;
   let price,effect;
   if(which==='income'){price=45+state.incTier*35;effect='Income +4 per 4 sec';if(state.gold<price)return say('Need '+price+' coins');state.gold-=price;state.income+=4;state.incTier++}
-  if(which==='walls'){price=52+state.defTier*42;effect='Citadel +90 max health, repaired';if(state.gold<price)return say('Need '+price+' coins');state.gold-=price;state.playerMax+=90;state.playerHp=Math.min(state.playerMax,state.playerHp+90);state.defTier++}
-  if(which==='powder'){price=58+state.cannonTier*48;const stepDrop=Math.min(.3,Math.max(0,+(state.reload-2.8).toFixed(1)));effect='Splash +4px, '+(stepDrop>0?'Shot +24 damage, reload -'+stepDrop.toFixed(1)+'s':'Shot +24 damage (reload cap reached)');if(state.gold<price)return say('Need '+price+' coins');state.gold-=price;state.damage+=24;state.splash+=4;state.reload=Math.max(2.8,state.reload-.3);state.cannonTier++}
+  if(which==='walls'){price=52+state.defTier*42;effect='Citadel +320 max health, repaired';if(state.gold<price)return say('Need '+price+' coins');state.gold-=price;state.defTier++;state.playerMax=playerMaxFor(state.battle,state.defTier);state.playerHp=Math.min(state.playerMax,state.playerHp+320)}
+  if(which==='powder'){price=72+state.cannonTier*54;const stepDrop=Math.min(.3,Math.max(0,+(state.reload-2.8).toFixed(1)));effect='Splash +4px, '+(stepDrop>0?'Shot +22 damage, reload -'+stepDrop.toFixed(1)+'s':'Shot +22 damage (reload cap reached)');if(state.gold<price)return say('Need '+price+' coins');state.gold-=price;state.damage+=22;state.splash+=4;state.reload=Math.max(2.8,+(state.reload-.3).toFixed(1));state.cannonTier++}
   beep(520,.1);log('Upgrade forged: '+effect+'.');persist();
 }
 function endBattle(win){if(state.result)return;stopHold();state.result=win?'win':'loss';persist();showResult()}
 function resetField(){
-  Object.assign(state,{playerHp:state.playerMax,enemyHp:state.enemyMax,units:[],shots:[],
-    particles:[],deadUnits:[],enemyGold:0,enemyClock:4,incClock:0,fireClock:0,aim:null,lastShot:null,stats:{shots:0,hits:0,damage:0,kills:0,earned:0},result:null,paused:false});
+  const cfg=battles[state.battle-1];
+  const pMax=playerMaxFor(state.battle,state.defTier);
+  Object.assign(state,{playerMax:pMax,playerHp:pMax,enemyMax:cfg.hp,enemyHp:cfg.hp,units:[],shots:[],
+    particles:[],deadUnits:[],enemyGold:38+(state.battle-1)*14,enemyIncome:cfg.enemyIncome,enemyIncTier:0,enemyClock:4,enemySpawnClock:2.5,enemyWaveClock:22,enemyWaveCount:0,enemyTechClock:28,incClock:0,fireClock:0,aim:null,lastShot:null,stats:{shots:0,hits:0,damage:0,kills:0,earned:0},result:null,paused:false});
   clearTimeout(feedbackTimer);
   $('#feedback').textContent='TAP OR DRAG TO AIM';
 }
@@ -2851,7 +2889,7 @@ function showResult(delay=500){
       $('#restart').onclick=()=>{const seen=state.tutorialSeen;state=fresh();state.tutorialSeen=seen;state.started=true;renderLog();persist();log('A new campaign begins.');hideModal()};
     }else if(win){
       modal('Fortress claimed!','Battle summary · '+Math.round(state.stats.damage)+' damage · '+state.stats.shots+' shots · '+state.stats.hits+' hits · '+state.stats.kills+' enemies felled · '+state.stats.earned+' ember earned. Coins and upgrades carry into Battle '+(state.battle+1)+'.',`<button class="primary" id="next">Next battle</button>`);
-      $('#next').onclick=()=>{state.battle++;state.enemyMax=battles[state.battle-1].hp;resetField();log(battles[state.battle-1].name+' comes into view.');persist();hideModal()};
+      $('#next').onclick=()=>{state.battle++;resetField();log(battles[state.battle-1].name+' comes into view.');persist();hideModal()};
     }else{
       modal('Your walls have broken.','Battle summary · '+Math.round(state.stats.damage)+' damage · '+state.stats.shots+' shots · '+state.stats.hits+' hits · '+state.stats.kills+' enemies felled · '+state.stats.earned+' ember earned. Your upgrades and treasury are kept.',`<button class="primary" id="retry">Retry battle</button><button class="secondary" id="menu">Return to Main Menu</button>`);
       $('#retry').onclick=()=>{resetField();log('Fresh defenders take position.');persist();hideModal()};
@@ -2873,6 +2911,8 @@ function resolveBlast({A,damage,splash}){
     u.hit=.22;u.hurt=.3;
     if(u.hp<=0)killUnit(u);
   }
+  if(unitDamage>0)state.stats.damage+=unitDamage;
+  if(tower||unitDamage>0)state.stats.hits++;
   if(tower){
     $('#field').classList.remove('shake');void $('#field').offsetWidth;$('#field').classList.add('shake');
     damageEnemy(damage);
@@ -2884,8 +2924,6 @@ function resolveBlast({A,damage,splash}){
     say('GROUND BURST · '+Math.round(A.r)+'px');
     log('Cannonball burst on the field · miss distance '+Math.round(Math.hypot(A.x-EP.lane(102),A.y-102))+'px.');
   }
-  if(unitDamage>0)state.stats.damage+=unitDamage;
-  if(tower||unitDamage>0)state.stats.hits++;
   state.lastShot={x:A.x,y:A.y};
   impact(A.x,A.y,true);
   const hit=tower?'tower':direct?'unit':'ground';
@@ -2894,17 +2932,55 @@ function resolveBlast({A,damage,splash}){
 function update(dt){
   if(!state.started||state.result||state.paused)return;
   saveClock+=dt;if(saveClock>=3.5){saveClock=0;persist()}
-  state.incClock+=dt;if(state.incClock>=4){state.incClock-=4;state.gold+=state.income;state.stats.earned+=state.income}
+  state.incClock+=dt;if(state.incClock>=4){state.incClock-=4;state.gold+=state.income;state.stats.earned+=state.income;state.enemyGold=(state.enemyGold||0)+(state.enemyIncome||cfg.enemyIncome)}
   state.fireClock=Math.max(0,state.fireClock-dt);
   const cfg=battles[state.battle-1];
+  const pool=state.battle>=3?['guard','bow','wyrm','pike']:state.battle===2?['pike','bow','guard']:['pike','bow'];
   state.enemyClock-=dt;
   if(state.enemyClock<=0){
-    state.enemyClock=cfg.interval;state.enemyGold=(state.enemyGold||0)+cfg.enemyIncome;
-    let pool=state.battle>=3?['guard','bow','wyrm','pike']:state.battle===2?['pike','bow','guard']:['pike','bow'];
-    let affordable=pool.filter(k=>state.enemyGold>=unitDefs[k].cost),type=null;
-    if(affordable.length){type=affordable[Math.floor(Math.random()*affordable.length)];state.enemyGold-=unitDefs[type].cost;state.units.push(unit('e',type))}
-    state.shots.push({x:EP.lane(102)-28,y:132,vx:(Math.random()-.5)*8,vy:650,side:'e',damage:27+state.battle*5});
-    log(type?'Incoming fire · '+unitDefs[type].name+' advances.':'Incoming cannon fire.');beep(190,.08);
+    state.enemyClock=cfg.interval;
+    state.shots.push({x:EP.lane(102)-28,y:132,vx:(Math.random()-.5)*8,vy:650,side:'e',damage:cfg.shotDmg});
+    log('Incoming cannon fire from '+cfg.name+'.');beep(190,.08);
+  }
+  const liveEnemies=state.units.filter(u=>u.side==='e'&&u.hp>0&&!u.dead).length;
+  state.enemySpawnClock=(state.enemySpawnClock??2.5)-dt;
+  if(state.enemySpawnClock<=0){
+    state.enemySpawnClock=Math.max(2.4,3.6-(state.battle-1)*0.35);
+    if(liveEnemies<cfg.regCap){
+      let affordable=pool.filter(k=>(state.enemyGold||0)>=unitDefs[k].cost);
+      if(affordable.length){
+        let type=affordable[Math.floor(Math.random()*affordable.length)];
+        state.enemyGold-=unitDefs[type].cost;
+        state.units.push(unit('e',type));
+        log(cfg.name+' deploys '+unitDefs[type].name+'.');
+      }
+    }
+  }
+  state.enemyWaveClock=(state.enemyWaveClock??22)-dt;
+  if(state.enemyWaveClock<=0){
+    state.enemyWaveCount=(state.enemyWaveCount||0)+1;
+    state.enemyWaveClock=cfg.waveRepeat;
+    const waveSize=state.battle>=3?3:(state.enemyWaveCount>=2?3:2);
+    const wavePool=state.battle>=3?['guard','wyrm','bow','pike']:state.battle===2?['guard','bow','pike']:['pike','bow'];
+    const curEnemies=state.units.filter(u=>u.side==='e'&&u.hp>0&&!u.dead).length;
+    const canSpawn=Math.max(0,Math.min(waveSize,cfg.waveCap-curEnemies));
+    const names=[];
+    for(let wIdx=0;wIdx<canSpawn;wIdx++){
+      const type=wavePool[wIdx%wavePool.length];
+      state.units.push(unit('e',type));
+      names.push(unitDefs[type].name);
+    }
+    if(names.length)log(cfg.name+' musters a wave · '+names.join(', ')+'!');
+  }
+  state.enemyTechClock=(state.enemyTechClock??28)-dt;
+  if(state.enemyTechClock<=0){
+    state.enemyTechClock=28;
+    if((state.enemyIncTier||0)<5){
+      const gain=state.battle>=3?4:3;
+      state.enemyIncome=(state.enemyIncome||cfg.enemyIncome)+gain;
+      state.enemyIncTier=(state.enemyIncTier||0)+1;
+      log(cfg.name+' improves its forge (+'+gain+' ember/4s).');
+    }
   }
   for(let i=state.shots.length-1;i>=0;i--){
     const s=state.shots[i];
@@ -2938,7 +3014,7 @@ function update(dt){
     if(u.hp<=0||u.dead)continue;
     u.anim+=dt;u.cool-=dt;u.attack=Math.max(0,(u.attack||0)-dt);u.hit=Math.max(0,(u.hit||0)-dt);u.hurt=Math.max(0,(u.hurt||0)-dt);
     let foes=state.units.filter(v=>v.side!==u.side&&v.hp>0);
-    let foe=u.side==='p'?foes.filter(v=>v.y<u.y).sort((a,b)=>b.y-a.y)[0]:foes.filter(v=>v.y>u.y).sort((a,b)=>a.y-b.y)[0];
+    let foe=u.side==='p'?foes.filter(v=>v.y<=u.y+18).sort((a,b)=>b.y-a.y)[0]:foes.filter(v=>v.y>=u.y-18).sort((a,b)=>a.y-b.y)[0];
     let targetDist=foe?Math.abs(foe.y-u.y):999;
     if(foe&&targetDist<=u.range){
       if(u.cool<=0){
@@ -2948,14 +3024,21 @@ function update(dt){
           state.shots.push({x:ux,y:u.y-2,vx:(tx-ux)*Math.abs(uv)/Math.max(1,Math.abs(foe.y-u.y)),vy:uv,targetY:foe.y,kind:'unit',side:u.side,damage:u.atk*.75,target:foe});
           impact(EP.lane(u.y)+(u.side==='e'?16:-16),u.y-2,u.side==='e');
         }else{
-          const dealt=Math.min(foe.hp,u.atk);foe.hp-=u.atk;foe.hit=.22;foe.hurt=.3;if(u.side==='p'){state.stats.damage+=dealt;state.stats.hits++;foe.creditedKill=true}else foe.creditedKill=false;impact(EP.lane(u.y)+(u.side==='e'?16:-16),u.y+(u.side==='p'?-5:5),u.side==='e');
+          const dealt=Math.min(foe.hp,u.atk);foe.hp-=dealt;foe.hit=.22;foe.hurt=.3;if(u.side==='p'){state.stats.damage+=dealt;state.stats.hits++;foe.creditedKill=true}else foe.creditedKill=false;impact(EP.lane(u.y)+(u.side==='e'?16:-16),u.y+(u.side==='p'?-5:5),u.side==='e');
           if(foe.hp<=0)killUnit(foe);
         }
       }
+    }else if((u.side==='p'&&u.y<=116)||(u.side==='e'&&u.y>=VH-116)){
+      u.y=u.side==='p'?116:VH-116;
+      if(u.cool<=0){
+        u.attack=.42;u.cool=u.rate;
+        const siegeDmg=Math.max(5,Math.round(u.atk*.65));
+        impact(EP.lane(u.y)+(u.side==='e'?16:-16),u.side==='p'?106:VH-106,u.side==='e');
+        if(u.side==='p')damageEnemy(siegeDmg);
+        else{state.playerHp=Math.max(0,state.playerHp-siegeDmg);if(state.playerHp<=0)endBattle(false)}
+      }
     }else{
       u.y+=(u.side==='p'?-1:1)*u.speed*dt;
-      if(u.side==='p'&&u.y<=112){damageEnemy(u.atk);killUnit(u)}
-      else if(u.side==='e'&&u.y>=VH-112){state.playerHp=Math.max(0,state.playerHp-u.atk);u.creditedKill=false;killUnit(u);if(state.playerHp<=0)endBattle(false)}
     }
   }
   state.units=state.units.filter(u=>u.hp>0&&!u.dead&&u.y>75&&u.y<VH-75);
@@ -2970,13 +3053,15 @@ function buttons(){
   let html='';
   for(const k of Object.keys(unitDefs)){
     let d=unitDefs[k];
-    let dmgDesc=d.range>45?`${+(d.atk*.75).toFixed(1)} unit / ${d.atk} citadel damage`:`${d.atk} damage`;
+    const siegeDmg=Math.max(5,Math.round(d.atk*.65));
+    let dmgDesc=d.range>45?`${+(d.atk*.75).toFixed(1)} unit / ${siegeDmg} citadel damage`:`${d.atk} unit / ${siegeDmg} citadel damage`;
     html+=`<button class="card" ${state.gold<d.cost?'disabled':''} data-unit="${k}" title="${d.desc} · ${dmgDesc}"><span class="ico">${svgs[k]}</span><b>${d.name}</b><small>${d.speed>=12?'fast':'steady'} · ${d.hp} hp · <span class="coin"></span>${d.cost}</small></button>`;
   }
   const stepDrop=Math.min(.3,Math.max(0,+(state.reload-2.8).toFixed(1)));
+  const powderPrice=72+state.cannonTier*54;
   html+=`<button class="card" ${state.gold<45+state.incTier*35?'disabled':''} data-up="income" title="Income +4 every four seconds"><span class="ico">${svgs.income}</span><b>Foundry</b><small>+4 / 4s · <span class="coin"></span>${45+state.incTier*35}</small></button>`;
-  html+=`<button class="card" ${state.gold<52+state.defTier*42?'disabled':''} data-up="walls" title="+90 max health and repair"><span class="ico">${svgs.walls}</span><b>Wardwall</b><small>+90 HP · <span class="coin"></span>${52+state.defTier*42}</small></button>`;
-  html+=`<button class="card" ${state.gold<58+state.cannonTier*48?'disabled':''} data-up="powder" title="+24 damage, +4px splash${stepDrop>0?', reload -'+stepDrop.toFixed(1)+' seconds':' (reload capped)'}"><span class="ico">${svgs.powder}</span><b>Powder</b><small>+24 DMG${stepDrop>0?' / -'+stepDrop.toFixed(1)+'s':' · cap'} · <span class="coin"></span>${58+state.cannonTier*48}</small></button>`;
+  html+=`<button class="card" ${state.gold<52+state.defTier*42?'disabled':''} data-up="walls" title="+320 max health and repair"><span class="ico">${svgs.walls}</span><b>Wardwall</b><small>+320 HP · <span class="coin"></span>${52+state.defTier*42}</small></button>`;
+  html+=`<button class="card" ${state.gold<powderPrice?'disabled':''} data-up="powder" title="+22 damage, +4px splash${stepDrop>0?', reload -'+stepDrop.toFixed(1)+' seconds':' (reload capped at 2.8s)'}"><span class="ico">${svgs.powder}</span><b>Powder</b><small>+22 DMG${stepDrop>0?' / -'+stepDrop.toFixed(1)+'s':' · reload cap'} · <span class="coin"></span>${powderPrice}</small></button>`;
   html+=`<button class="card" id="sound" title="Toggle synthesized sound"><span class="ico">${audioOn?svgs.soundOn:svgs.soundOff}</span><b>Sound</b><small>${audioOn?'On':'Muted'}</small></button>`;
   $('#actions').innerHTML=html;
   $('#actions').querySelectorAll('[data-unit]').forEach(b=>{b.onclick=()=>{if(holdRepeat){holdRepeat=false;return}send(b.dataset.unit)};b.onpointerdown=()=>{stopHold();holdRepeat=false;holdUnit=b.dataset.unit;holdTimeout=setTimeout(()=>{holdRepeat=true;send(holdUnit);holdInterval=setInterval(()=>send(holdUnit),650)},500)}});
